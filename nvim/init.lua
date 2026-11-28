@@ -862,6 +862,19 @@ do
       -- You can specify filetypes to autoformat on save here:
       local enabled_filetypes = {
         -- lua = true,
+
+  -- Use the rustup-managed rust-analyzer (not Mason's) so it matches the active toolchain.
+  vim.lsp.config('rust_analyzer', { settings = { ['rust-analyzer'] = { check = { command = 'clippy' } } } })
+  vim.lsp.enable 'rust_analyzer'
+
+  -- rustfmt defaults to 4 spaces
+  vim.api.nvim_create_autocmd('FileType', {
+    pattern = 'rust',
+    callback = function()
+      vim.bo.tabstop = 4
+      vim.bo.shiftwidth = 4
+    end,
+  })
         -- python = true,
       }
       if enabled_filetypes[vim.bo[bufnr].filetype] then
@@ -875,8 +888,9 @@ do
     },
     -- You can also specify external formatters in here.
     formatters_by_ft = {
-      -- rust = { 'rustfmt' },
+      rust = { 'rustfmt' },
       -- Conform can also run multiple formatters sequentially
+        rust = true,
       -- python = { "isort", "black" },
       --
       -- You can use 'stop_after_first' to run the first available formatter from the list
@@ -1011,6 +1025,8 @@ do
 
     -- Check if a parser exists and load it
     if not vim.treesitter.language.add(language) then return end
+    'rust',
+    'toml',
 
     -- Enable syntax highlighting and other treesitter features
     vim.treesitter.start(buf, language)
