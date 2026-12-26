@@ -587,7 +587,7 @@ do
   vim.keymap.set('n', '<leader>sg', builtin.live_grep, { desc = '[S]earch by [G]rep' })
   vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
   vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
-  vim.keymap.set('n', '<leader>s.', function() builtin.oldfiles { cwd_only = true } end, { desc = '[S]earch Recent Files (cwd)' })
+  vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
   vim.keymap.set('n', '<leader>sc', builtin.commands, { desc = '[S]earch [C]ommands' })
   vim.keymap.set('n', '<leader><leader>', builtin.buffers, { desc = '[ ] Find existing buffers' })
 
@@ -608,7 +608,7 @@ do
       -- Jump to the definition of the word under your cursor.
       -- This is where a variable was first declared, or where a function is defined, etc.
       -- To jump back, press <C-t>.
-      vim.keymap.set('n', 'grd', builtin.lsp_definitions, { buffer = buf, desc = '[G]oto [D]efinition' })
+      vim.keymap.set('n', 'gd', builtin.lsp_definitions, { buffer = buf, desc = '[G]oto [D]efinition' })
 
       -- Fuzzy find all the symbols in your current document.
       -- Symbols are things like variables, functions, types, etc.
@@ -699,9 +699,6 @@ do
       -- map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
       map('<leader>ca', vim.lsp.buf.code_action, '[C]ode [A]ction', { 'n', 'x' })
 
-      -- Jump to the definition of the word under your cursor.
-      map('gd', require('telescope.builtin').lsp_definitions, '[G]oto [D]efinition')
-
       -- WARN: This is not Goto Definition, this is Goto Declaration.
       --  For example, in C this would take you to the header.
       map('grD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
@@ -775,7 +772,25 @@ do
     --
     -- But for many setups, the LSP (`rust_analyzer`) will work just fine
     -- rust_analyzer = {},
-    ts_ls = {},
+    tsgo = {
+      -- Prefer the workspace's TypeScript so the editor matches the CLI.
+      -- TS 7 ships its native LSP as `tsc` (no tsserver.js); older TS has a JS `tsc`
+      -- without `--lsp`, so those projects fall back to Mason's `tsgo`.
+      cmd = function(dispatchers, config)
+        local cmd = 'tsgo'
+        local root = (config or {}).root_dir
+        if root then
+          local bin = vim.fs.joinpath(root, 'node_modules/.bin')
+          local has_tsserver = vim.uv.fs_stat(vim.fs.joinpath(root, 'node_modules/typescript/lib/tsserver.js'))
+          if vim.fn.executable(bin .. '/tsgo') == 1 then
+            cmd = bin .. '/tsgo'
+          elseif vim.fn.executable(bin .. '/tsc') == 1 and not has_tsserver then
+            cmd = bin .. '/tsc'
+          end
+        end
+        return vim.lsp.rpc.start({ cmd, '--lsp', '--stdio' }, dispatchers)
+      end,
+    },
     tsp_server = {},
     stylua = {}, -- Used to format Lua code
 
@@ -847,6 +862,19 @@ do
     vim.lsp.config(name, server)
     vim.lsp.enable(name)
   end
+
+  -- Use the rustup-managed rust-analyzer (not Mason's) so it matches the active toolchain.
+  vim.lsp.config('rust_analyzer', { settings = { ['rust-analyzer'] = { check = { command = 'clippy' } } } })
+  vim.lsp.enable 'rust_analyzer'
+
+  -- rustfmt defaults to 4 spaces
+  vim.api.nvim_create_autocmd('FileType', {
+    pattern = 'rust',
+    callback = function()
+      vim.bo.tabstop = 4
+      vim.bo.shiftwidth = 4
+    end,
+  })
 end
 
 -- ============================================================
@@ -862,19 +890,7 @@ do
       -- You can specify filetypes to autoformat on save here:
       local enabled_filetypes = {
         -- lua = true,
-
-  -- Use the rustup-managed rust-analyzer (not Mason's) so it matches the active toolchain.
-  vim.lsp.config('rust_analyzer', { settings = { ['rust-analyzer'] = { check = { command = 'clippy' } } } })
-  vim.lsp.enable 'rust_analyzer'
-
-  -- rustfmt defaults to 4 spaces
-  vim.api.nvim_create_autocmd('FileType', {
-    pattern = 'rust',
-    callback = function()
-      vim.bo.tabstop = 4
-      vim.bo.shiftwidth = 4
-    end,
-  })
+        rust = true,
         -- python = true,
       }
       if enabled_filetypes[vim.bo[bufnr].filetype] then
@@ -890,11 +906,10 @@ do
     formatters_by_ft = {
       rust = { 'rustfmt' },
       -- Conform can also run multiple formatters sequentially
-        rust = true,
       -- python = { "isort", "black" },
       --
       -- You can use 'stop_after_first' to run the first available formatter from the list
-      -- javascript = { "prettierd", "prettier", stop_after_first = true },
+      javascript = { "prettierd", "prettier", stop_after_first = true },
     },
   }
 
@@ -1010,6 +1025,8 @@ do
     'vim',
     'vimdoc',
     'go',
+    'rust',
+    'toml',
     'javascript',
     'typescript',
     'terraform',
@@ -1025,8 +1042,6 @@ do
 
     -- Check if a parser exists and load it
     if not vim.treesitter.language.add(language) then return end
-    'rust',
-    'toml',
 
     -- Enable syntax highlighting and other treesitter features
     vim.treesitter.start(buf, language)
