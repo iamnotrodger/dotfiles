@@ -205,6 +205,14 @@ do
     severity_sort = true,
     float = { border = 'rounded', source = 'if_many' },
     underline = { severity = { min = vim.diagnostic.severity.WARN } },
+    signs = {
+      text = {
+        [vim.diagnostic.severity.ERROR] = '',
+        [vim.diagnostic.severity.WARN] = '',
+        [vim.diagnostic.severity.INFO] = '',
+        [vim.diagnostic.severity.HINT] = '',
+      },
+    },
 
     -- Can switch between these as you prefer
     virtual_text = true, -- Text shows up at the end of the line
@@ -854,6 +862,7 @@ do
     'stylua', -- Lua formatter
     'cspell', -- Spell checker
     'markdownlint', -- Markdown linter
+    'js-debug-adapter', -- JS/TS debugger (nvim-dap)
   })
 
   require('mason-tool-installer').setup { ensure_installed = ensure_installed }
