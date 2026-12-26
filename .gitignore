@@ -1,9 +1,50 @@
-.DS_STORE
-karabiner/automatic_backups
-k9s/clusters
-k9s/screen-dumps
-k9s/k9s.log
-github-copilot
-claude/*
-!claude/CLAUDE.md
+*
 
+# root
+!/.gitignore
+!/.stowrc
+!/README.md
+
+# claude
+!/claude/
+!/claude/CLAUDE.md
+
+# ghostty
+!/ghostty/
+!/ghostty/config
+
+# homebrew
+!/homebrew/
+!/homebrew/Brewfile
+!/homebrew/trust.json
+
+# k9s
+!/k9s/
+!/k9s/aliases.yaml
+!/k9s/config.yaml
+!/k9s/skins/
+!/k9s/skins/*.yaml
+
+# karabiner
+!/karabiner/
+!/karabiner/karabiner.json
+!/karabiner/assets/
+!/karabiner/assets/complex_modifications/
+!/karabiner/assets/complex_modifications/*.json
+
+# nvim (everything; nvim/.gitignore applies)
+!/nvim/
+!/nvim/**
+
+# skhd
+!/skhd/
+!/skhd/skhdrc
+
+# tmux
+!/tmux/
+!/tmux/tmux.conf
+
+# zsh
+!/zsh/
+!/zsh/.zshrc
+!/zsh/.zshenv
