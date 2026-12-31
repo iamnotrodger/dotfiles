@@ -99,7 +99,7 @@ do
   vim.g.maplocalleader = ' '
 
   -- Set to true if you have a Nerd Font installed and selected in the terminal
-  vim.g.have_nerd_font = true
+  vim.g.have_nerd_font = false
 
   -- [[ Setting options ]]
   --  See `:help vim.o`
@@ -118,7 +118,6 @@ do
   -- Tab width settings
   vim.o.tabstop = 2
   vim.o.shiftwidth = 2
-
   -- Make line numbers default
   vim.o.number = true
   -- You can also add relative line numbers, to help with jumping.
@@ -241,11 +240,6 @@ do
 
   -- Quit Neovim
   vim.keymap.set('n', '<C-q>', ':qa<CR>', { desc = 'Quit Neovim', silent = true })
-
-  -- Toggle light/dark (the terminal still owns the actual palette)
-  vim.keymap.set('n', '<leader>tt', function()
-    vim.o.background = vim.o.background == 'dark' and 'light' or 'dark'
-  end, { desc = '[T]oggle [T]heme (light/dark)', silent = true })
 
   -- Exit terminal mode in the builtin terminal with a shortcut that is a bit easier
   -- for people to discover. Otherwise, you normally need to press <C-\><C-n>, which
@@ -396,7 +390,6 @@ do
       delete = { text = '▁' }, ---@diagnostic disable-line: missing-fields
       topdelete = { text = '▔' }, ---@diagnostic disable-line: missing-fields
       changedelete = { text = '▎' }, ---@diagnostic disable-line: missing-fields
-      untracked = { text = '┆' }, ---@diagnostic disable-line: missing-fields
     },
     -- gitsigns.nvim's recommended keymaps:
     on_attach = function(bufnr)
@@ -596,7 +589,7 @@ do
   vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
   vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
   vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
-  vim.keymap.set('n', '<leader>sc', builtin.commands, { desc = '[S]earch [C]ommands' })
+  vim.keymap.set('n', '<leader>sc', builtin.git_status, { desc = '[S]earch [C]hanged Files' })
   vim.keymap.set('n', '<leader><leader>', builtin.buffers, { desc = '[ ] Find existing buffers' })
 
   -- Add Telescope-based LSP pickers when an LSP attaches to a buffer.
@@ -633,8 +626,14 @@ do
     end,
   })
 
-  -- Search files with git changes
-  vim.keymap.set('n', '<leader>s/', builtin.git_status, { desc = '[S]earch [/] Git Changed Files' })
+  -- Override default behavior and theme when searching
+  vim.keymap.set('n', '<leader>/', function()
+    -- You can pass additional configuration to Telescope to change the theme, layout, etc.
+    builtin.current_buffer_fuzzy_find(require('telescope.themes').get_dropdown {
+      winblend = 10,
+      previewer = false,
+    })
+  end, { desc = '[/] Fuzzily search in current buffer' })
 
   -- Shortcut for searching your Neovim configuration files
   vim.keymap.set('n', '<leader>sn', function() builtin.find_files { cwd = vim.fn.stdpath 'config', follow = true } end, { desc = '[S]earch [N]eovim files' })
@@ -692,20 +691,13 @@ do
         vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
       end
 
-      -- Hover documentation.
-      --  Neovim 0.12 only auto-maps K->hover when 'keywordprg' is default, so
-      --  filetypes that ship their own keywordprg (e.g. Go's :GoKeywordPrg ->
-      --  `go doc`) never get it. Map it explicitly so K hovers via the LSP.
-      map('K', vim.lsp.buf.hover, 'Hover Documentation')
-
       -- Rename the variable under your cursor.
       --  Most Language Servers support renaming across files, etc.
       map('grn', vim.lsp.buf.rename, '[R]e[n]ame')
 
       -- Execute a code action, usually your cursor needs to be on top of an error
       -- or a suggestion from your LSP for this to activate.
-      -- map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
-      map('<leader>ca', vim.lsp.buf.code_action, '[C]ode [A]ction', { 'n', 'x' })
+      map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
 
       -- WARN: This is not Goto Definition, this is Goto Declaration.
       --  For example, in C this would take you to the header.
@@ -754,13 +746,6 @@ do
   --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
   --  See `:help lsp-config` for information about keys and how to configure
   ---@type table<string, vim.lsp.Config>
-  -- cspell LSP for spell checking with code actions
-  vim.lsp.config('cspell', {
-    cmd = { 'cspell-lsp', '--stdio' },
-    root_markers = { 'cspell.json', '.cspell.json', 'cspell.config.yaml', 'cspell.config.cjs', '.git' },
-  })
-  vim.lsp.enable 'cspell'
-
   local servers = {
     -- clangd = {},
     gopls = {
@@ -1065,7 +1050,7 @@ do
     local has_indent_query = vim.treesitter.query.get(language, 'indents') ~= nil
 
     -- Enable treesitter based indentation
-    if has_indent_query then vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
+    if has_indent_query then vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
   end
 
   local available_parsers = require('nvim-treesitter').get_available()

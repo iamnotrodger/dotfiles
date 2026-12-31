@@ -24,6 +24,10 @@ vim.keymap.set('n', '<leader>b', function() require('dap').toggle_breakpoint() e
 vim.keymap.set('n', '<leader>B', function() require('dap').set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, { desc = 'Debug: Set Breakpoint' })
 -- Toggle to see last session result. Without this, you can't see session output in case of unhandled exception.
 vim.keymap.set('n', '<F6>', function() require('dapui').toggle() end, { desc = 'Debug: See last session result.' })
+vim.keymap.set({ 'n', 'v' }, '<leader>dk', function() require('dapui').eval() end, { desc = 'Debug: Hover value' })
+vim.keymap.set('n', '<leader>dr', function() require('dap').restart() end, { desc = 'Debug: Restart' })
+vim.keymap.set('n', '<leader>dq', function() require('dap').terminate() end, { desc = 'Debug: Terminate' })
+vim.keymap.set('n', '<leader>dC', function() require('dap').clear_breakpoints() end, { desc = 'Debug: Clear all breakpoints' })
 
 local dap = require 'dap'
 local dapui = require 'dapui'
@@ -54,6 +58,25 @@ dapui.setup {
   --    Feel free to remove or use ones that you like more! :)
   --    Don't feel like these are good choices.
   icons = { expanded = '▾', collapsed = '▸', current_frame = '*' },
+  -- Scopes get most space; breakpoints/watches dropped (gutter signs + REPL cover them).
+  layouts = {
+    {
+      position = 'left',
+      size = 65,
+      elements = {
+        { id = 'scopes', size = 0.65 },
+        { id = 'stacks', size = 0.35 },
+      },
+    },
+    {
+      position = 'bottom',
+      size = 12,
+      elements = {
+        { id = 'repl', size = 0.6 },
+        { id = 'console', size = 0.4 },
+      },
+    },
+  },
   ---@diagnostic disable-next-line: missing-fields
   controls = {
     icons = {
@@ -82,6 +105,7 @@ for type, icon in pairs(breakpoint_icons) do
   vim.fn.sign_define(tp, { text = icon, texthl = hl, numhl = hl })
 end
 
+-- No auto-close on exit: keep test output visible. Close with F6.
 dap.listeners.after.event_initialized['dapui_config'] = dapui.open
 dap.listeners.before.event_terminated['dapui_config'] = dapui.close
 dap.listeners.before.event_exited['dapui_config'] = dapui.close
